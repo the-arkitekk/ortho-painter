@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob: mediastream:; manifest-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ortho Painter</title>
+<meta name="theme-color" content="#1d4a44">
+<meta name="description" content="Portreni yalnızca yatay ve dikey çizgilerle çizer. Fotoğrafın telefonundan çıkmaz.">
+<meta property="og:title" content="Ortho Painter">
+<meta property="og:description" content="Portreni yalnızca yatay ve dikey çizgilerle çizer.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ortho">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="mat" aria-label="Çizim masası">
+  <div id="sheet">
+    <canvas id="view"></canvas>
+    <div id="empty">
+      <p>Bir portre seç. Yalnızca yatay ve dikey çizgilerle çizeyim.</p>
+      <button class="primary" data-act="open">Fotoğraf seç</button>
+      <button data-act="camera">Kamerayı aç</button>
+    </div>
+  </div>
+  <div id="inapp" hidden><span>Kamera ve kaydetme bu pencerede çalışmayabilir. Sayfayı Safari veya Chrome ile aç.</span><button data-act="copy">Linki kopyala</button></div>
+  <div id="livebar" hidden>
+    <div id="livepresets" role="group" aria-label="Stil"></div>
+    <div id="liveext"></div>
+    <div id="livebtns">
+      <button data-act="stop">Vazgeç</button>
+      <button data-act="rec" id="recbtn">Video çek</button>
+      <button class="primary" data-act="shoot">Bu anı çiz</button>
+      <button data-act="flip">Çevir</button>
+    </div>
+  </div>
+  <p id="busy" role="status" hidden>Çiziliyor…</p>
+  <p id="toast" role="status" hidden></p>
+</main>
+
+<aside id="panel">
+  <header>
+    <h1>Ortho Painter</h1>
+    <div class="row">
+      <button data-act="open">Fotoğraf</button>
+      <button data-act="camera">Kamera</button>
+      <button data-act="seed" title="Aynı ayarlarla farklı bir el">Yenile</button>
+    </div>
+  </header>
+
+  <fieldset id="presets"><legend>Stil</legend><div class="seg"></div></fieldset>
+
+  <fieldset><legend>Araç</legend>
+    <div class="seg" id="tools">
+      <button data-tool="move" aria-pressed="true">Kadrajla</button>
+      <button data-tool="erase" aria-pressed="false">Sil</button>
+      <button data-tool="detail" aria-pressed="false">Vurgula</button>
+      <button data-tool="photo" aria-pressed="false">Fotoğraf</button>
+    </div>
+    <p class="hint" id="toolhint"></p>
+    <div id="brushrow" hidden>
+      <label class="sl"><span>Fırça</span><input type="range" id="brush" min="3" max="60" value="20"><output>20 mm</output></label>
+      <button data-act="clearmask">Fırça izlerini temizle</button>
+    </div>
+  </fieldset>
+
+  <div id="sliders"></div>
+
+  <fieldset><legend>Kağıt ve kalem</legend>
+    <label class="sl"><span>Kağıt</span><select id="page"></select></label>
+    <div id="custom" hidden class="row"><label>En <input type="number" id="pw" min="40" max="300" value="200"> mm</label><label>Boy <input type="number" id="ph" min="40" max="300" value="250"> mm</label></div>
+    <div id="pagesl"></div>
+    <label class="sl"><span>Önizleme rengi</span><input type="color" id="ink" value="#1e2a8c"></label>
+  </fieldset>
+
+  <footer>
+    <p id="fit"></p>
+    <p id="stats"></p>
+    <div class="row"><button class="primary" data-act="pdf">PDF indir</button><button data-act="svg">SVG indir</button></div>
+    <div class="row"><button data-act="play">İzle</button><button data-act="png">Görsel</button><button data-act="share">Paylaş</button></div>
+  </footer>
+</aside>
+<dialog id="share" aria-label="Instagram ve TikTok için paylaş" data-state="pick">
+  <div class="stage"><canvas id="shot"></canvas><video id="clip" playsinline loop muted controls hidden></video></div>
+  <div class="opts">
+    <div class="seg"><button data-fmt="story" aria-pressed="true">Story 9:16</button><button data-fmt="post" aria-pressed="false">Gönderi 4:5</button></div>
+    <label class="check"><input type="checkbox" name="intro">Videoda önce fotoğrafı göster</label>
+    <p id="sharemsg" role="status"></p>
+    <div class="row when-pick"><button class="primary" data-sh="video">Video hazırla</button><button data-sh="image">Görsel hazırla</button></div>
+    <div class="row when-rec"><button data-sh="cancel">Durdur</button></div>
+    <div class="row when-ready"><button class="primary" data-sh="send">Paylaş</button><button data-sh="keep">Kaydet</button><button data-sh="again">Geri</button></div>
+    <button class="quiet" data-sh="close">Kapat</button>
+  </div>
+</dialog>
+<canvas id="reccv" width="1" height="1" aria-hidden="true"></canvas>
+<input type="file" id="file" accept="image/*" hidden>
+<video id="cam" playsinline muted hidden></video>
+<script src="js/engine.js"></script>
+<script src="js/export.js"></script>
+<script src="js/share.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
